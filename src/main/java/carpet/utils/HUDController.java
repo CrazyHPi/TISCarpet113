@@ -6,6 +6,7 @@ import carpet.logging.AbstractHUDLogger;
 import carpet.logging.LoggerRegistry;
 import carpet.logging.lifetime.LifeTimeHUDLogger;
 import carpet.logging.logHelpers.AutoSaveLogHelper;
+import carpet.logging.logHelpers.ChunkCacheLogHelper;
 import carpet.logging.logHelpers.PacketCounter;
 import carpet.logging.threadstone.ThreadstoneLogger;
 import carpet.logging.tickwarp.TickWarpHUDLogger;
@@ -100,6 +101,11 @@ public class HUDController
         if (LoggerRegistry.__autosave)
             LoggerRegistry.getLogger("autosave").log(AutoSaveLogHelper::send_hud_info);
 
+        if (LoggerRegistry.__protoChunkCache)
+            LoggerRegistry.getLogger("protoChunkCache").log(() -> ChunkCacheLogHelper.protoChunks(server));
+
+        if (LoggerRegistry.__structureStartCache)
+            LoggerRegistry.getLogger("structureStartCache").log(option -> ChunkCacheLogHelper.structureStarts(server, option));
 
         doHudLogging(LoggerRegistry.__lifeTime, LifeTimeHUDLogger.NAME, LifeTimeHUDLogger.getInstance());
         doHudLogging(LoggerRegistry.__tickWarp, TickWarpHUDLogger.NAME, TickWarpHUDLogger.getInstance());

@@ -1,0 +1,68 @@
+--- a/net/minecraft/world/gen/AbstractChunkGenerator.java
++++ b/net/minecraft/world/gen/AbstractChunkGenerator.java
+@@ -10,6 +10,7 @@
+ import java.util.Locale;
+ import java.util.Map;
+ import java.util.Random;
++import java.util.concurrent.CopyOnWriteArrayList;
+ import javax.annotation.Nullable;
+ import net.minecraft.block.BlockFalling;
+ import net.minecraft.init.Blocks;
+@@ -35,6 +36,8 @@
+     protected final BiomeProvider biomeProvider;
+     protected final Map < Structure <? extends IFeatureConfig > , Long2ObjectMap<StructureStart >> structureStartCache = Maps.newHashMap();
+     protected final Map < Structure <? extends IFeatureConfig > , Long2ObjectMap<LongSet >> structureReferenceCache = Maps.newHashMap();
++    // Publish each per-structure cache once so the HUD never reads the world generator's HashMap.
++    private final List<StructureStartCache> structureCachesForHud = new CopyOnWriteArrayList<>();
+ 
+     public AbstractChunkGenerator(IWorld worldIn, BiomeProvider biomeProviderIn)
+     {
+@@ -163,11 +166,46 @@
+         return this.seed;
+     }
+ 
++    private static class StructureStartCache
++    {
++        private final Structure<?> structure;
++        private final ExpiringMap<StructureStart> entries = new ExpiringMap<>(8192, 10000);
++        private final Long2ObjectMap<StructureStart> view = Long2ObjectMaps.synchronize(this.entries);
++
++        private StructureStartCache(Structure<?> structure)
++        {
++            this.structure = structure;
++        }
++
++        private long nextExpiryTime()
++        {
++            synchronized (this.view)
++            {
++                return this.entries.getNextExpiryTime$TISCM();
++            }
++        }
++    }
++
++    public long getStructureStartExpiryTime$TISCM(@Nullable Structure<?> structure)
++    {
++        long deadline = ExpiringMap.NO_EXPIRY;
++        for (StructureStartCache cache : this.structureCachesForHud)
++        {
++            if (structure == null || structure == cache.structure)
++            {
++                deadline = Math.min(deadline, cache.nextExpiryTime());
++            }
++        }
++        return deadline;
++    }
++
+     public Long2ObjectMap<StructureStart> getStructureReferenceToStartMap(Structure <? extends IFeatureConfig > structureIn)
+     {
+-        return this.structureStartCache.computeIfAbsent(structureIn, (p_203225_0_) ->
++        return this.structureStartCache.computeIfAbsent(structureIn, key ->
+         {
+-            return Long2ObjectMaps.synchronize(new ExpiringMap<>(8192, 10000));
++            StructureStartCache cache = new StructureStartCache(key);
++            this.structureCachesForHud.add(cache);
++            return cache.view;
+         });
+     }
+ 

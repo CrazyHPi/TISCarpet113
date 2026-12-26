@@ -1,0 +1,47 @@
+--- a/net/minecraft/util/ExpiringMap.java
++++ b/net/minecraft/util/ExpiringMap.java
+@@ -2,6 +2,7 @@
+ 
+ import it.unimi.dsi.fastutil.longs.Long2LongLinkedOpenHashMap;
+ import it.unimi.dsi.fastutil.longs.Long2LongMap;
++import it.unimi.dsi.fastutil.longs.Long2LongMaps;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+ import it.unimi.dsi.fastutil.longs.Long2LongMap.Entry;
+ import it.unimi.dsi.fastutil.objects.ObjectIterator;
+@@ -9,6 +10,7 @@
+ 
+ public class ExpiringMap<T> extends Long2ObjectOpenHashMap<T>
+ {
++    public static final long NO_EXPIRY = Long.MAX_VALUE;
+     private final int lifespan;
+     private final Long2LongMap times = new Long2LongLinkedOpenHashMap();
+ 
+@@ -42,6 +44,28 @@
+         }
+     }
+ 
++    // Read under the same lock as refreshTimes. Never call get() on this map from the HUD.
++    public long getNextExpiryTime$TISCM()
++    {
++        if (this.isEmpty()) return NO_EXPIRY;
++
++        // refreshTimes stops at the first fresh timestamp. Updating an existing key
++        // does not move it to the tail, so earlier keys can delay later ones.
++        long deadline = Long.MIN_VALUE;
++        ObjectIterator<Long2LongMap.Entry> iterator = Long2LongMaps.fastIterator(this.times);
++        while (iterator.hasNext())
++        {
++            Long2LongMap.Entry entry = iterator.next();
++            deadline = Math.max(deadline, entry.getLongValue() + this.lifespan + 1L);
++            T element = super.get(entry.getLongKey());
++            if (element != null && this.shouldExpire(element))
++            {
++                return deadline;
++            }
++        }
++        return NO_EXPIRY;
++    }
++
+     protected boolean shouldExpire(T element)
+     {
+         return true;

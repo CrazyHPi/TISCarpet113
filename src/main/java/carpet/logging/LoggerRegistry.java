@@ -46,6 +46,8 @@ public class LoggerRegistry
     public static boolean __memory;
     public static boolean __microTiming;
     public static boolean __autosave;
+    public static boolean __protoChunkCache;
+    public static boolean __structureStartCache;
     public static boolean __commandBlock;
     public static boolean __tickWarp;
     public static boolean __lifeTime;
@@ -80,6 +82,8 @@ public class LoggerRegistry
         registerLogger("memory", new HUDLogger("memory", null, null));
         registerLogger("microTiming", MicroTimingStandardCarpetLogger.getInstance());
         registerLogger("autosave", new HUDLogger("autosave", "hud", new String[]{"hud", "all"}));
+        registerLogger("protoChunkCache", new HUDLogger("protoChunkCache", null, null));
+        registerLogger("structureStartCache", new HUDLogger("structureStartCache", "all", new String[]{"all", "endcity"}));
         registerLogger(CommandBlockLogger.NAME, new Logger(CommandBlockLogger.NAME, "throttled", new String[]{"throttled", "all"}));
         registerLogger(TickWarpHUDLogger.NAME, new HUDLogger(TickWarpHUDLogger.NAME, "bar", new String[]{"bar", "value"}));
         registerLogger(LifeTimeHUDLogger.NAME, LifeTimeHUDLogger.getInstance().getHUDLogger());

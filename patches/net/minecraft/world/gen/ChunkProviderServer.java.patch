@@ -282,7 +282,7 @@
                              ++i;
                          }
                      }
-@@ -360,6 +518,99 @@
+@@ -360,6 +518,104 @@
  
      public boolean chunkExists(int x, int z)
      {
@@ -374,6 +374,11 @@
 +        {
 +            return null;
 +        }
++    }
++
++    public long getProtoChunkExpiryTime$TISCM()
++    {
++        return this.chunkScheduler.getNextExpiryTime$TISCM();
 +    }
 +
 +    // TISCM /info container command added getter
